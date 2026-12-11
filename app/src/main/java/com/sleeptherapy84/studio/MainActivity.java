@@ -15,10 +15,14 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
+import android.content.ClipData;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST = 8403;
     private boolean playbackActive = false;
     private boolean audioPlaybackActive = false;
     private boolean videoPlaybackActive = false;
@@ -39,7 +43,24 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowFileAccess(true);
         webView.getSettings().setAllowContentAccess(true);
         webView.addJavascriptInterface(new NativeBridge(), "SleepTherapyNative");
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                String[] accepted = params.getAcceptTypes();
+                if (accepted != null && accepted.length > 0) {
+                    java.util.ArrayList<String> types = new java.util.ArrayList<>();
+                    for (String type : accepted) if (type != null && type.contains("/") && !types.contains(type)) types.add(type);
+                    if (!types.isEmpty()) intent.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+                }
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try { startActivityForResult(intent, FILE_CHOOSER_REQUEST); return true; }
+                catch (Exception e) { filePathCallback = null; callback.onReceiveValue(null); return false; }
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -130,6 +151,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null && clip.getItemCount() > 0) {
+                results = new Uri[clip.getItemCount()];
+                for (int i = 0; i < clip.getItemCount(); i++) results[i] = clip.getItemAt(i).getUri();
+            } else if (data.getData() != null) results = new Uri[]{data.getData()};
+        }
+        filePathCallback.onReceiveValue(results);
+        filePathCallback = null;
+    }
+
     static void dispatchPlaybackAction(String action) {
         MainActivity a = current;
         if (a == null || a.webView == null) return;
@@ -141,5 +177,5 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) { finish(); return; }
         if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed();
     }
-    @Override protected void onDestroy() { if (current == this) current = null; if (webView != null) webView.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (filePathCallback != null) { filePathCallback.onReceiveValue(null); filePathCallback = null; } if (current == this) current = null; if (webView != null) webView.destroy(); super.onDestroy(); }
 }
