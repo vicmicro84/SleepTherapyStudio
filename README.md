@@ -13,12 +13,15 @@ This project reconstructs an Android WebView shell around the HTML/CSS/Three.js 
 
 ## Build
 
-The repository includes `.github/workflows/android-apk.yml`. Push this project to a GitHub repository, then open **Actions → Build Sleep Therapy Studio APK → Run workflow**. The workflow uploads `app-debug.apk` as an artifact.
+The repository includes `.github/workflows/android-apk.yml`. Run **Actions → Build Sleep Therapy Studio APKs → Run workflow** to build both APK variants. The workflow artifact contains:
+
+- `app-debug.apk`, signed with the standard debug key and installable for testing.
+- `app-release-unsigned.apk`, an unsigned release build that must be signed before installation or distribution.
 
 Local build requirements: JDK 17, Android SDK platform 35, Build Tools 35.0.0, Gradle 8.7.
 
 ```bash
-gradle --no-daemon assembleDebug
+gradle --no-daemon assembleDebug assembleRelease
 ```
 
 ## Important limitations / validation required
