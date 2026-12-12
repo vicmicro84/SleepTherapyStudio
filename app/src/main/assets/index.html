@@ -216,8 +216,11 @@
     body.native-pip-audio #yt-panel { display: none !important; }
     body.native-pip-audio #app-footer > div { padding: 0.25rem !important; }
     body.native-pip-video #app-footer { display: none !important; }
-    body.native-pip-video #app-footer, body.native-pip-video > header, body.native-pip-video > main,
+    body.native-pip-video #app-footer, body.native-pip-video > header,
     body.native-pip-video #yt-panel, body.native-pip-video #pip-overlay { display: none !important; }
+    body.native-pip-video > main { display: block !important; position: fixed !important; inset: 0 !important;
+      z-index: 9999 !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    body.native-pip-video > main > * { display: none !important; }
     body.native-pip-video #local-video-panel { display: block !important; position: fixed !important; inset: 0 !important;
       z-index: 9999 !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
       border-radius: 0 !important; background: #000 !important; box-shadow: none !important; }
